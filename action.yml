@@ -1,0 +1,126 @@
+name: MCPCheck Schema Compatibility & Token-Tax Audit
+description: Offline and live MCP server contract tester validating Claude, OpenAI Strict, and Gemini tool schemas, context token tax, prompt-injection poisoning, and AgentGate SHA-256 lockfile export.
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  tools-file:
+    description: Path to a tools/list JSON manifest file to audit offline.
+    required: false
+    default: ''
+  probe-cmd:
+    description: Optional stdio MCP server command to probe live instead of tools-file.
+    required: false
+    default: ''
+  server-name:
+    description: Logical MCP server name for reports and lockfiles.
+    required: false
+    default: ''
+  fail-on:
+    description: Minimum severity that fails the check (critical, high, medium, low, none).
+    required: false
+    default: high
+  html-file:
+    description: Optional path to write a self-contained HTML5 compatibility report.
+    required: false
+    default: ''
+  junit-file:
+    description: Optional path to write JUnit XML test results.
+    required: false
+    default: ''
+  export-lock:
+    description: Optional path to write a canonical SHA-256 agentgate.lock.json file.
+    required: false
+    default: ''
+  github-summary:
+    description: Append Markdown compatibility matrix to GITHUB_STEP_SUMMARY (true or false).
+    required: false
+    default: 'true'
+  node-version:
+    description: Node.js version to use.
+    required: false
+    default: '22'
+
+outputs:
+  score:
+    description: Compatibility and security score from 0 to 100.
+    value: ${{ steps.run-mcpcheck.outputs.score }}
+  grade:
+    description: Letter grade from A to F.
+    value: ${{ steps.run-mcpcheck.outputs.grade }}
+  total-tokens:
+    description: Estimated per-turn context token tax of tools/list.
+    value: ${{ steps.run-mcpcheck.outputs.total-tokens }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Run MCPCheck audit
+      id: run-mcpcheck
+      shell: bash
+      env:
+        MC_BIN: ${{ github.action_path }}/bin/mcpcheck.js
+        MC_TOOLS_FILE: ${{ inputs.tools-file }}
+        MC_PROBE_CMD: ${{ inputs.probe-cmd }}
+        MC_SERVER_NAME: ${{ inputs.server-name }}
+        MC_FAIL_ON: ${{ inputs.fail-on }}
+        MC_HTML_FILE: ${{ inputs.html-file }}
+        MC_JUNIT_FILE: ${{ inputs.junit-file }}
+        MC_EXPORT_LOCK: ${{ inputs.export-lock }}
+        MC_GH_SUMMARY: ${{ inputs.github-summary }}
+      run: |
+        set -euo pipefail
+
+        if [ -z "$MC_TOOLS_FILE" ] && [ -z "$MC_PROBE_CMD" ]; then
+          echo "Error: provide either tools-file or probe-cmd input." >&2
+          exit 2
+        fi
+
+        BASE_ARGS=()
+        if [ -n "$MC_PROBE_CMD" ]; then
+          BASE_ARGS=("probe" "--cmd" "$MC_PROBE_CMD")
+        else
+          BASE_ARGS=("check" "$MC_TOOLS_FILE")
+        fi
+
+        if [ -n "$MC_SERVER_NAME" ]; then
+          BASE_ARGS+=("--server" "$MC_SERVER_NAME")
+        fi
+
+        JSON_OUT="$(mktemp)"
+        trap 'rm -f "$JSON_OUT"' EXIT
+
+        node "$MC_BIN" "${BASE_ARGS[@]}" --json --fail-on none > "$JSON_OUT"
+
+        node - "$JSON_OUT" <<'NODE' >> "$GITHUB_OUTPUT"
+        const fs = require('node:fs');
+        const payload = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+        const rep = payload.report || payload;
+        console.log(`score=${rep.score ?? 0}`);
+        console.log(`grade=${rep.grade ?? 'F'}`);
+        console.log(`total-tokens=${rep.tokenTax?.totalTokens ?? 0}`);
+        NODE
+
+        if [ -n "$MC_HTML_FILE" ]; then
+          node "$MC_BIN" "${BASE_ARGS[@]}" --html --fail-on none > "$MC_HTML_FILE"
+        fi
+
+        if [ -n "$MC_JUNIT_FILE" ]; then
+          node "$MC_BIN" "${BASE_ARGS[@]}" --junit --fail-on none > "$MC_JUNIT_FILE"
+        fi
+
+        RUN_ARGS=("${BASE_ARGS[@]}" "--fail-on" "$MC_FAIL_ON")
+        if [ -n "$MC_EXPORT_LOCK" ]; then
+          RUN_ARGS+=("--export-lock" "$MC_EXPORT_LOCK")
+        fi
+        if [ "$MC_GH_SUMMARY" = "true" ]; then
+          RUN_ARGS+=("--github-summary")
+        fi
+
+        node "$MC_BIN" "${RUN_ARGS[@]}"

@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run test suite
+        run: npm run check
+      - name: Prepare clean manifest fixture for action smoke test
+        if: matrix.node-version == 22
+        run: |
+          cat > /tmp/clean-tools.json <<'EOF'
+          {
+            "tools": [
+              {
+                "name": "read_docs",
+                "description": "Read markdown documentation files inside the repository workspace.",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Relative path to the markdown file."
+                    }
+                  },
+                  "required": ["path"],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          }
+          EOF
+      - name: Test local composite action
+        id: local-action
+        if: matrix.node-version == 22
+        uses: ./
+        with:
+          tools-file: /tmp/clean-tools.json
+          server-name: docs-mcp
+          fail-on: high
+          html-file: /tmp/mcpcheck-report.html
+          junit-file: /tmp/mcpcheck-junit.xml
+          export-lock: /tmp/agentgate.lock.json
+          github-summary: 'true'
+      - name: Verify action outputs and artifacts
+        if: matrix.node-version == 22
+        env:
+          OUT_GRADE: ${{ steps.local-action.outputs.grade }}
+        run: |
+          test "$OUT_GRADE" = "A"
+          test -s /tmp/mcpcheck-report.html
+          test -s /tmp/mcpcheck-junit.xml
+          test -s /tmp/agentgate.lock.json
+          grep -qi "<!doctype html>" /tmp/mcpcheck-report.html
+          grep -q "<testsuite" /tmp/mcpcheck-junit.xml
