@@ -1,6 +1,6 @@
 {
   "name": "mcpcheck-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency MCP server contract tester, Claude/OpenAI/Gemini tool schema compatibility checker, context token-tax analyzer, and lockfile exporter.",
   "type": "module",
   "license": "MIT",

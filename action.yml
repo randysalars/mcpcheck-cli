@@ -1,5 +1,5 @@
 name: MCPCheck Schema Compatibility & Token-Tax Audit
-description: Offline and live MCP server contract tester validating Claude, OpenAI Strict, and Gemini tool schemas, context token tax, prompt-injection poisoning, and AgentGate SHA-256 lockfile export.
+description: Validate MCP tool schemas across Claude, OpenAI Strict, and Gemini, measure token tax, and export SHA-256 lockfiles.
 branding:
   icon: check-square
   color: green
