@@ -3,7 +3,7 @@
 Zero-dependency MCP server contract tester, Claude/OpenAI Strict/Gemini tool schema compatibility checker, context token-tax analyzer, deterministic schema auto-fixer, and `agentgate.lock.json` exporter.
 
 - **Live Zero-Upload Browser Workbench:** https://mcpcheck-audit.randy-232.workers.dev (`CSP: connect-src 'none'`, zero uploads)
-- **Companion Runtime & Forensics Tools:** [agentgate-cli](https://github.com/randysalars/agentgate-cli) ([Live Auditor](https://agentgate-audit.randy-232.workers.dev)) and [swarmtrace-cli](https://github.com/randysalars/swarmtrace-cli) ([Live Flamegraph](https://swarmtrace-audit.randy-232.workers.dev))
+- **Companion Agent-Ops Suite:** [AgentOps Kit Hub](https://agentops-kit.randy-232.workers.dev), [agentgate-cli](https://github.com/randysalars/agentgate-cli) ([Live](https://agentgate-audit.randy-232.workers.dev)), and [swarmtrace-cli](https://github.com/randysalars/swarmtrace-cli) ([Live](https://swarmtrace-audit.randy-232.workers.dev))
 - **Run Immediately via GitHub:** `npx git+https://github.com/randysalars/mcpcheck-cli.git check tools.json`
 
 ## Why MCPCheck Exists
