@@ -6,10 +6,11 @@ This guide maps `mcpcheck check`, `fix`, and `probe` diagnostics to remediation 
 
 | Finding Category | Typical Failure Mechanism | Remediation Workflow |
 |---|---|---|
-| **OpenAI Strict Mode** | Object schemas missing `additionalProperties: false`, optional keys absent from `required`, or `oneOf`/`$ref` nodes | Run `node ./bin/mcpcheck.js fix tools.json --out tools.fixed.json` and commit explicit strict schema shapes. |
-| **Gemini Tool Calling** | Unsupported `$schema`, `$defs`, `const`, union `type: ["string", "null"]` arrays, or bare `array` nodes missing `items` | Strip JSON Schema draft meta-keys, flatten union arrays, and declare explicit `items` definitions for every array parameter. |
-| **Context Token Tax** | Oversized `tools/list` descriptions consuming 8,000+ session tokens per turn | Condense verbose parameter prose into crisp imperative descriptions and prune unused debug fields before shipping. |
-| **Tool Poisoning & Secrets** | Hidden Unicode bidirectional characters or prompt-injection/secret-leak strings inside tool descriptions | Strip bidi/control characters, remove leaked credentials immediately, and enforce `--fail-on high` in GitHub Actions (`action.yml`). |
+| **Claude Compatibility** | Invalid tool name outside `^[a-zA-Z0-9_-]{1,64}$`, root schema `type` not `"object"`, or schema nesting depth `> 6` | Rename tools to match `^[a-zA-Z0-9_-]{1,64}$`, keep root `inputSchema.type` as `"object"`, and flatten nested objects to depth `<= 6`. |
+| **OpenAI Strict Mode** | Object schemas missing `additionalProperties: false`, local `$ref` pointers, optional keys absent from `required`, or `oneOf`/`not`/`patternProperties`/`dependentRequired` | Run `node ./bin/mcpcheck.js fix tools.json --out tools.fixed.json` to add `additionalProperties: false` and inline local `$ref`s automatically; manually flatten `oneOf`, `patternProperties`, and optional-key requirements. |
+| **Gemini Tool Calling** | Unsupported `$schema`, `$defs`, `definitions`, `$ref`, `const`, `patternProperties`, object-valued `additionalProperties`, union `type` arrays, or bare `array` nodes missing `items` | Run `fix` to strip `$schema`/`$defs`/`definitions`/`const`, normalize union `type` arrays, set `additionalProperties: false`, add missing `items`, and inline local `$ref`s; manually flatten `patternProperties` and `oneOf`/`anyOf`. |
+| **Context Token Tax** | Large `tools/list` definitions exceeding per-tool (`>= 450` medium / `>= 800` high tokens) or total catalog (`>= 6,000` medium / `>= 12,000` high tokens) budgets | Condense verbose parameter prose into crisp imperative descriptions and prune unused debug fields before shipping. |
+| **Tool Poisoning & Secrets** | Hidden Unicode bidirectional characters or prompt-injection/secret-leak strings inside tool descriptions | Run `fix` to strip bidi control characters, remove leaked credentials immediately, and enforce `--fail-on high` in GitHub Actions (`action.yml`). |
 
 ## 2. Deterministic CI Locks and Live Probes
 
