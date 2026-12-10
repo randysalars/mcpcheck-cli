@@ -65,3 +65,7 @@ node ./bin/mcpcheck.js probe --url https://mcp.example.com/rpc --auth-token-env 
 npm test
 npm run check
 ```
+
+## Remediation & Sprint Guide
+
+See [`docs/schema-remediation-and-sprint-guide.md`](docs/schema-remediation-and-sprint-guide.md) for cross-model schema fixes and fixed-scope PR audit sprint guidelines.
