@@ -1,0 +1,18 @@
+# mcpcheck-cli
+
+> Zero-dependency MCP server contract tester, Claude/OpenAI Strict/Gemini tool schema compatibility checker, context token-tax analyzer, and lockfile exporter.
+
+## Live Zero-Upload Workbench (CSP: connect-src 'none')
+- Branded Domain: https://mcpcheck.salars.net/
+- Workers Mirror: https://mcpcheck-audit.randy-232.workers.dev/
+- GitHub Repository (MIT): https://github.com/randysalars/mcpcheck-cli
+
+## Instant CLI Quickstart (Node >= 20, Zero Dependencies)
+- Audit MCP tool manifest: `npx git+https://github.com/randysalars/mcpcheck-cli.git audit tools.json`
+- Auto-fix OpenAI Strict & Gemini breaks: `npx git+https://github.com/randysalars/mcpcheck-cli.git fix tools.json --out tools.fixed.json`
+
+## Companion Agent-Ops Suite
+- AgentOps Kit Hub: https://agentops.salars.net/llms.txt
+- AgentGate CLI: https://agentgate.salars.net/llms.txt
+- AgentGate Relay (Hosted Team $49/mo): https://relay.salars.net/llms.txt
+- SwarmTrace CLI: https://swarmtrace.salars.net/llms.txt
